@@ -12,10 +12,9 @@ sources.txt           listed sources, one per line: <repository> <ref> [path]
 denylist.txt          listing keys never shown, one per line
 cleared.txt           <key> <commit> pairs a maintainer has cleared
 verified.txt          <key> <commit> pairs a maintainer has reviewed
-fixtures/index.json   a sample index the plugin and tests use
+fixtures/index.json   a sample index.json
 indexer/              crawl, publicity check, audit, listing metadata, build index.json, source checks
 .github/              publish and check workflows, and the list-a-plugin issue form
-marketplace/          the Community Marketplace Buzz plugin
 template/             a minimal plugin for authors to copy
 ```
 
@@ -138,21 +137,3 @@ The **Publish index** workflow runs every three hours, on pushes to `main` that 
 3. Commits `index.json` and `crawl-report.json` to the `index` branch, an orphan branch that holds nothing else. Runs where only `generatedAt` and `audit.checkedAt` changed commit nothing.
 
 The published index is `https://raw.githubusercontent.com/<owner>/<repo>/index/index.json`. The workflow uses only the job's `GITHUB_TOKEN`, to push the `index` branch; the crawl itself never sends credentials.
-
-## Community Marketplace plugin
-
-- Manifest id `xyz.block.community-marketplace`, name "Community Marketplace".
-- `host.networkOrigins` is exactly `https://api.github.com` and `https://raw.githubusercontent.com`. The index is read from the `index` branch on `raw.githubusercontent.com`. Don't add any `processes` or `commands`.
-- What the plugin does:
-  - It reads the published `index.json`, and falls back to a bundled copy of `fixtures/index.json`.
-  - Sort choices are Recently updated, Most stars and A–Z, plus Category and search. Each card shows the author, its stars, when it was last updated, and an Official or "Community · not reviewed" label. A verified plugin carries a check mark on its own name, on the card and on its page, instead of a label beside its author; its audit says "Verified by Buzz".
-  - The listing page shows the audit tier and flags above **Add to Buzz**, and an access summary from `host`.
-  - **Add to Buzz** uses `ctx.reflect.get("pluginInstaller").requestInstall({repository, reference: ref, commit, path})`. Older hosts get the manual Git import steps.
-  - The header has an **Add** button, like the one in Buzz's plugin settings, for listing your own plugin. It opens a dialog that states the requirements: a built `manifest.json` and `plugin.js` committed on a public branch or tag, and an optional `buzz-listing.yaml`. The author enters `owner/repo`, `owner/repo/path` or a github.com link, plus an optional branch or tag.
-  - When the host can read this community's repositories, the dialog first asks who gets the plugin. **This community** explains that a built plugin pushed to a git repository in a channel shows under From this community, and offers a request to copy and hand to an agent. **Everyone** is the public listing form below. Without that host support the dialog is only the public form.
-  - The dialog first checks the source itself, without credentials: `GET https://api.github.com/repos/<owner>/<repo>` must return `private: false`, then `manifest.json` must parse with a valid `id` and `name`, and `plugin.js` must exist at `raw.githubusercontent.com` on that ref. It shows what it found, or why the source can't be listed. A source that passes is shown as its `sources.txt` line, with two links on github.com: **Open a pull request**, which edits `sources.txt`, and **Request in an issue**, which opens the list-plugin issue form with the line filled in. A source whose key is already listed links to its listing instead.
-  - The plugin sends nothing about installs or the person using it.
-  - **From this community** lists plugins a member keeps in a git repository on the connected community's relay. The plugin reads the relay's repository announcements (kind 30617) and their state (kind 30618) through the `relay` service, then reads each repository at its head through the host's repository reader. Every folder holding both `manifest.json` and `plugin.js`, the root included, is one listing, up to 8 per repository and 40 repositories. **Add to Buzz** passes `https://<community>/git/<owner pubkey>/<name>`, the branch `HEAD` names (`main` when the state is missing) and the head commit. A member sees only the repositories they can read. These listings are labelled "Shared here · not reviewed", are not scanned, and never appear in `index.json`.
-  - Shelf limits: the community must be on TLS (`https://` or `wss://`, no path or credentials), or nothing is listed. A repository is skipped unless its owner is a 64-hex key, its name matches `^[A-Za-z0-9._-]{1,64}$`, and its branch, folder and head commit are plain enough to go in an install address. A manifest over 256 KiB is not read. A manifest declaring any network origin that isn't a plain `https://host` is not listed, so a listing never shows less access than its manifest asks for. Your own repositories come first, then the newest; at most 5 repositories per member count, and repositories are read four at a time. A repository that fails part-way keeps what was already read.
-  - A display name is not proof of who shared a plugin, so each shelf card shows the member's name with a short form of their `npub`, and the listing page shows the whole `npub`. A public listing always wins a slug; shelf slugs start with `shared-`. The section is absent when nothing is shared or the host can't read repositories.
-- None of the plugin's text, or this repository's, names other products or sites as a design source.

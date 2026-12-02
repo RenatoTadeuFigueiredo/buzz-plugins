@@ -14,21 +14,14 @@ https://raw.githubusercontent.com/block/buzz-plugins/index/index.json
 | --- | --- |
 | [`indexer/`](./indexer) | Crawls sources, checks they're public, audits access, builds `index.json`, and checks proposed sources |
 | [`.github/`](./.github) | The workflows that publish the index and check new sources, and the list-a-plugin issue form |
-| [`marketplace/`](./marketplace) | The Community Marketplace Buzz plugin that browses the index |
 | [`template/`](./template) | A starter plugin for authors |
 | [`PUBLISHING.md`](./PUBLISHING.md) | The checklist for getting a plugin listed, and the local check to run first |
 | [`SPEC.md`](./SPEC.md) | The contract: listing keys, publicity check, audit, `index.json`, publishing |
 | [`VERIFICATION.md`](./VERIFICATION.md) | How a listing becomes Verified by Buzz, and how that is withdrawn |
 
-## Installing the Community Marketplace
+## The Community Marketplace
 
-CI builds the [`marketplace/`](./marketplace) plugin on every change to `main` and publishes its `manifest.json` and `plugin.js` to the [`marketplace`](../../tree/marketplace) branch. To install it, open this link in Buzz:
-
-```
-buzz://plugin-install/?repository=https%3A%2F%2Fgithub.com%2Fblock%2Fbuzz-plugins&ref=marketplace
-```
-
-Or go to Settings → Plugins → Add, choose a Git repository, and enter `https://github.com/block/buzz-plugins` with the branch `marketplace`.
+The Community Marketplace is built into Buzz. Turn it on in Settings → Plugins. It appears in Buzz releases that include [block/buzz-app#4539](https://github.com/block/buzz-app/pull/4539), starting with the next Buzz release.
 
 ## Listing a plugin
 
@@ -56,7 +49,7 @@ A listing is marked **Verified by Buzz** once a maintainer has reviewed the exac
 
 ## Privacy
 
-The directory collects nothing about who installs a plugin. The index is a static file, and the marketplace plugin only reads it and GitHub's public API.
+The directory collects nothing about who installs a plugin. The index is a static file, and the Community Marketplace only reads it and GitHub's public API.
 
 ## Development
 
@@ -66,8 +59,7 @@ Requires Node 24 and pnpm.
 pnpm install
 pnpm test
 pnpm crawl                 # writes .data/index.json and .data/crawl-report.json
-cd marketplace && pnpm install && pnpm check
-cd ../template && pnpm install && pnpm build
+cd template && pnpm install && pnpm build
 ```
 
 ## Project resources
