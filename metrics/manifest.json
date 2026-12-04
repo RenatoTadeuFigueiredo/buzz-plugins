@@ -1,0 +1,11 @@
+{
+  "id": "xyz.block.metrics",
+  "name": "Buzz Metrics",
+  "apiVersion": 1,
+  "description": "Default-off, community-scoped metrics with redacted local inspection and optional export.",
+  "host": { "networkOrigins": [] },
+  "discovery": {
+    "category": "developer-tools-and-integrations",
+    "tags": ["Metrics", "Privacy", "Search"]
+  }
+}

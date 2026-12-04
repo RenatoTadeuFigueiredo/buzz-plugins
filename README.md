@@ -16,6 +16,7 @@ https://raw.githubusercontent.com/block/buzz-plugins/index/index.json
 | [`.github/`](./.github) | The workflows that publish the index and check new sources, and the list-a-plugin issue form |
 | [`marketplace/`](./marketplace) | The Community Marketplace Buzz plugin that browses the index |
 | [`template/`](./template) | A starter plugin for authors |
+| [`metrics/`](./metrics) | Default-off metrics example with redacted local inspection; not listed or published automatically |
 | [`PUBLISHING.md`](./PUBLISHING.md) | The checklist for getting a plugin listed, and the local check to run first |
 | [`SPEC.md`](./SPEC.md) | The contract: listing keys, publicity check, audit, `index.json`, publishing |
 | [`VERIFICATION.md`](./VERIFICATION.md) | How a listing becomes Verified by Buzz, and how that is withdrawn |

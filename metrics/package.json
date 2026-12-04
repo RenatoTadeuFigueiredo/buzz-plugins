@@ -1,0 +1,28 @@
+{
+  "name": "xyz.block.metrics",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "tsc && vite build",
+    "test": "vite build && vitest run",
+    "check": "tsc && vite build && vitest run"
+  },
+  "devDependencies": {
+    "@buzz/author": "file:vendor/buzz-author-0.0.0-preview.1-89e2d15.tgz",
+    "@deepseek-ai/cordis": "4.0.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.13.6",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "jsdom": "30.0.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "7.0.2",
+    "vite": "8.2.2",
+    "vitest": "4.1.11"
+  }
+}

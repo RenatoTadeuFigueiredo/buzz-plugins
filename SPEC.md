@@ -17,6 +17,7 @@ indexer/              crawl, publicity check, audit, listing metadata, build ind
 .github/              publish and check workflows, and the list-a-plugin issue form
 marketplace/          the Community Marketplace Buzz plugin
 template/             a minimal plugin for authors to copy
+metrics/              a default-off metrics example; separate draft, no automatic listing
 ```
 
 ## Listing key

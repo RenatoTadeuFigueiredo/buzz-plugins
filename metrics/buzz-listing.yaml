@@ -1,0 +1,20 @@
+tagline: Opt-in metrics with local redaction and an explicit community allowlist
+description: |
+  Collection starts off and resets on plugin reload. Inspect bounded, redacted
+  records on this device. Raw search query text stays only in short-lived memory
+  for settle/relation classification and is never placed in the record queue,
+  preview, or export. Linked mode preserves ephemeral query join fields.
+
+  The default build declares no network origins and is local-only. A distributor
+  can declare its metrics backend origin and rebuild; export uses only Buzz's
+  protected host request API. Metrics records are not uploaded to a community
+  relay automatically. While enabled, allowlisted searches carry the host's
+  ephemeral query join fields; optional Linked tracing adds trace context to
+  allowed relay requests.
+category: developer-tools-and-integrations
+tags: [metrics, privacy, search]
+setup:
+  - title: Choose communities and granularity
+    detail: Open Settings → Privacy → Metrics, enter exact community origins, and choose Counts or Linked.
+  - title: Opt in explicitly
+    detail: Enable collection for this plugin activation. Export and tracing are separate opt-ins.
