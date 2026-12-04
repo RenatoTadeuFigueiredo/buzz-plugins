@@ -1,0 +1,10 @@
+tagline: Get a desktop alert for new top-level messages in the channels you choose.
+description: |
+  Turn on alerts for individual channels in Buzz. Alerts cover new top-level messages from other participants. Click an alert to open its message. Buzz handles its usual mention alerts.
+
+  Choices are saved on this device. Alerts arrive while Buzz desktop is running with the channel’s community selected.
+category: communication
+tags: [notifications, channels]
+setup:
+  - title: Choose channels
+    detail: Open Settings → Plugins → Channel notifications and switch on the channels you want to follow.

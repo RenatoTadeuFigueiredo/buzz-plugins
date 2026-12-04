@@ -1,0 +1,6 @@
+{
+  "id": "seiler.channel-notifications",
+  "name": "Channel notifications",
+  "apiVersion": 1,
+  "description": "Get desktop alerts for new top-level messages in the channels you choose."
+}
