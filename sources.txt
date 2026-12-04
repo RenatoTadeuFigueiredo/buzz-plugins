@@ -4,3 +4,4 @@ https://github.com/block/buzz-app main examples/plugins/notes
 https://github.com/block/buzz-app main examples/plugins/shortcut-counter
 https://github.com/panosdigital/buzz-plugin-codex-with-mcp main
 https://github.com/block/buzz-vizz main
+https://github.com/block/buzz-plugins channel-notifications-v1.0.0 channel-notifications
