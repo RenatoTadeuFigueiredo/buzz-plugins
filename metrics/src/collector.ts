@@ -44,6 +44,7 @@ export type CollectorOptions = {
   communityReader?: import("./community.ts").CommunityReader;
   own: Own;
   declaredOrigins: readonly string[];
+  declaredNip98Origins?: readonly string[];
   backend?: MetricsBackend;
   appVersion?: string;
   clock?: Clock;
@@ -432,7 +433,7 @@ export function createCollector(options: CollectorOptions) {
       if (disposed) return false;
       let next: Settings | undefined;
       try {
-        next = settings(input, options.declaredOrigins);
+        next = settings(input, options.declaredOrigins, options.declaredNip98Origins);
       } catch {
         /* Bad UI/config input is not consent. */
       }

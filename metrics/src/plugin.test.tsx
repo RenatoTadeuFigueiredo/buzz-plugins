@@ -157,6 +157,10 @@ it("requires settings then explicit opt-in, shows only redacted records, and sco
   expect(f.h.active()).toBe(0);
   expect(f.h.providers.size).toBe(0);
   expect(vi.getTimerCount()).toBe(0);
+  expect(screen.getByText(/link them, including Counts batches/)).toBeDefined();
+  expect(screen.getByRole("checkbox", {
+    name: /Export redacted batches.*signed with your Buzz identity.*backend learns who sent them.*link them/,
+  })).toBeDefined();
   fireEvent.click(
     screen.getByRole("checkbox", {
       name: "Enable collection for this activation",
@@ -205,7 +209,7 @@ it("requires settings then explicit opt-in, shows only redacted records, and sco
   expect(
     (
       screen.getByRole("checkbox", {
-        name: "Export redacted batches to the configured backend",
+        name: /Export redacted batches to the configured backend\./,
       }) as HTMLInputElement
     ).disabled,
   ).toBe(true);

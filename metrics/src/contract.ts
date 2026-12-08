@@ -13,9 +13,17 @@ export type Telemetry = Readonly<{
     provider: (request: TraceRequest) => TraceContext | undefined,
   ) => () => void;
 }>;
+/** Structural extension while the bundled author package remains pinned. The
+ * native host must implement the separate manifest signing grant; an older
+ * host rejects the mode rather than receiving an unsigned fallback. */
+export type SignedHostRequest = HostRequest & Readonly<{ auth: "nip98" }>;
+export type ExportHostGrants = Readonly<{
+  networkOrigins?: readonly string[];
+  nip98Origins?: readonly string[];
+}>;
 export type ProtectedHost = Readonly<{
   requestOnce(
-    input: HostRequest,
+    input: SignedHostRequest,
     options: { callId: string; isEligible(): boolean },
   ): Promise<HostResponse>;
 }>;

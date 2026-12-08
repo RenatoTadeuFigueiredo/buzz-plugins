@@ -14,6 +14,7 @@ it("builds one self-contained default-off plugin that passes the repository's co
   const parsed = parseManifest(manifest);
   if (!("manifest" in parsed)) throw new Error("Invalid manifest");
   expect(parsed.manifest.host.networkOrigins).toEqual([]);
+  expect(JSON.parse(manifest).host).toEqual({ networkOrigins: [] });
   expect(
     scanPlugin(
       {

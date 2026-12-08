@@ -42,6 +42,7 @@ const setup = (extra: Partial<Parameters<typeof createCollector>[0]> = {}) => {
     communityReader: scope.reader,
     own: (run) => run(),
     declaredOrigins: ORIGINS,
+    declaredNip98Origins: ORIGINS,
     clock: fakeClock,
     ...extra,
   });
@@ -73,6 +74,21 @@ it("defaults off, activates nothing without explicit consent and an allowlist, a
   one.dispose();
   collector.dispose();
   expect(partial.active()).toBe(0);
+});
+
+it("keeps export unavailable with only one manifest grant, even with a backend", () => {
+  const send = vi.fn<MetricsBackend["send"]>(async () => {});
+  for (const grants of [
+    { declaredOrigins: ORIGINS, declaredNip98Origins: [] },
+    { declaredOrigins: [], declaredNip98Origins: ORIGINS },
+    { declaredOrigins: ORIGINS, declaredNip98Origins: [PERSONAL] },
+  ]) {
+    const { collector } = setup({ ...grants, backend: { send } });
+    expect(collector.configure({ ...enabled(), exportEnabled: true, endpoint: TARGET })).toBe(false);
+    expect(collector.snapshot().config.exportEnabled).toBe(false);
+    collector.dispose();
+  }
+  expect(send).not.toHaveBeenCalled();
 });
 
 it.each(["allowlist", "endpoint"] as const)(

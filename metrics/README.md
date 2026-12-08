@@ -23,7 +23,7 @@ The preview displays only the exact redacted records eligible for export. No set
 - **Level 2 — Linked:** request timings and bytes, ephemeral session/query/attempt joins, query shape/relation, and result activation metadata. Opened message event IDs and positions may let a backend link to content it can access. Raw query text, result labels, filter values and message content are never records.
 - **Level 3** query-text export is deliberately unavailable.
 
-Counts omits IDs from plugin records. The current host still adds its own ephemeral `query_id`/`attempt` to observed searches, including Counts, while this plugin's search subscription is active in an allowlisted community. Those join fields are not a trace-context provider and do not enter Counts export records.
+Counts omits IDs from plugin records, but exported batches are signed with your Buzz identity: the backend learns who sent them and can link batches, Counts included. The current host still adds its own ephemeral `query_id`/`attempt` to observed searches, including Counts, while this plugin's search subscription is active in an allowlisted community. Those join fields are not a trace-context provider and do not enter Counts export records.
 
 Navigation-only sessions (at least one non-message open and no message open) are retained with `navigation_session: true`, including their group/bucket opens and Linked `below_messages`. The local queued-message open-rate and session-success preview explicitly exclude those sessions. Until a host supplies explicit dispatch evidence, current-host rates cover only queries positively established by relay-ranked results: unproven empty/failed searches are omitted. These are incomplete-coverage diagnostics, not overall search-quality rates. A backend must apply the same exclusion. Rates describe only session summaries currently in the bounded local queue, not lifetime totals.
 
@@ -56,13 +56,17 @@ Export sends one at-most-once JSON batch every 10 seconds (or **Send one batch**
 
 ### Local-only default / pluggable backend
 
-`manifest.json` deliberately declares an empty `host.networkOrigins`. The default build cannot export. A distributor can add its chosen backend's exact HTTPS origin, rebuild, and install/review that changed manifest. For example, a backend at an operator-owned origin would receive:
+`manifest.json` deliberately declares empty `host.networkOrigins` and omits the unused `host.nip98Origins` grant. The missing signing list is treated as empty, so the default build cannot export and the local-only manifest remains installable on released hosts. A distributor must add its backend's exact canonical HTTPS origin to **both** lists, rebuild, and install/review that changed manifest. Network access alone never authorizes signing; a signing declaration alone never authorizes transport. For example, a backend at an operator-owned origin would receive:
 
 ```json
 { "schema": 1, "records": [] }
 ```
 
-The Settings endpoint may be any path at a declared origin, but cannot contain credentials, query parameters or a fragment. Transport uses only `ctx.host.requestOnce` with a 10-second native deadline and a live eligibility callback; there is no direct-fetch or older-request fallback. An old host without that protected API remains local-only. Export authentication is not implemented in the example adapter; a distributor can provide another `MetricsBackend` implementation using its permitted host capabilities and appropriate secret handling. Do not put credentials in the endpoint URL.
+The Settings endpoint may be any path at an origin declared in both lists, but cannot contain credentials, query parameters or a fragment. Transport uses only `ctx.host.requestOnce` with `auth: "nip98"`, a 10-second native deadline and a live eligibility callback; there is no direct-fetch, unsigned retry or older-request fallback. Configuration and final dispatch both require the two grants. A rejected or unsupported signing mode drops the batch without retrying it unsigned.
+
+Native Buzz signs kind 27235 using the user's Nostr identity, binding the exact normalized URL, POST method and SHA-256 of the UTF-8 body bytes, and attaches the Authorization header. The plugin never receives the private key or constructs that header. The receiving server learns the signer identity; NIP-98 proves key possession, not the truth of telemetry or community membership. Use the public `buzz-metrics-ingest` service or another compatible verifier; configure its public origin, body binding and replay protection correctly. Do not put credentials or keys in the endpoint URL or plugin JavaScript.
+
+A distributor manifest with a real `nip98Origins` entry requires a host that understands the grant and native request authentication (see [the app API draft](https://github.com/block/buzz-app/pull/5066)). Earlier hosts reject unknown manifest grants, even an empty list, which is why the stock local-only manifest omits it. Optional service checks keep missing runtime capabilities inert. When distributing a signing-enabled build after the API ships, set `minBuzzVersion` to its first supporting release or later; do not infer signing support merely from the presence of `requestOnce`.
 
 Tracing is Linked-only, separately enabled, and generates valid random W3C version-00 IDs only for exact allowlisted relay origins. Flags are `00` (no sampling request). Only context generated by this plugin can enter its request records. Opt-out/disposal unregisters the provider immediately. W3C mode is implemented; a separately configured correlation-ID mode is deferred.
 

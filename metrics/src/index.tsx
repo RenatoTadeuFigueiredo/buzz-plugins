@@ -5,9 +5,11 @@ import {
   capability,
   protectedHostCapability,
   telemetryCapability,
+  type ExportHostGrants,
 } from "./contract.ts";
 import { createCollector } from "./collector.ts";
 import { hostBackend } from "./backend.ts";
+import { exportOrigins } from "./config.ts";
 import { messageMetrics } from "./records.ts";
 import { communityReaderCapability } from "./community.ts";
 
@@ -53,16 +55,21 @@ export function apply(ctx: Context) {
   const React = ctx.react;
   const telemetry = telemetryCapability(capability(ctx, "telemetry"));
   const ui = uiCapability(capability(ctx, "ui"));
-  const origins: readonly string[] = manifest.host.networkOrigins;
+  const grants: ExportHostGrants = manifest.host;
+  const origins = grants.networkOrigins ?? [];
+  const nip98Origins = grants.nip98Origins ?? [];
+  const canExport = exportOrigins(origins, nip98Origins).length > 0;
   const backend = hostBackend(
     protectedHostCapability(capability(ctx, "host")),
     origins,
+    nip98Origins,
   );
   const collector = createCollector({
     telemetry,
     communityReader: communityReaderCapability(capability(ctx, "relay")),
     own: (setup) => ctx.effect(setup),
     declaredOrigins: origins,
+    declaredNip98Origins: nip98Origins,
     backend,
   });
   ctx.effect(() => () => collector.dispose());
@@ -138,7 +145,9 @@ export function apply(ctx: Context) {
         </div>
         <p>
           Counts contains aggregate request counts and search-session totals,
-          not query IDs, timings or query order. Linked adds request timings,
+          not query IDs, timings or query order. Exported batches are still signed
+          with your Buzz identity, so the backend learns who sent them and can
+          link them, including Counts batches. Linked adds request timings,
           ephemeral search joins, shapes and activation metadata, including
           opened message event IDs and positions that a backend may link to
           accessible content. Raw query text, result labels, filter values and
@@ -152,9 +161,9 @@ export function apply(ctx: Context) {
         <ui.Field
           label="Metrics backend endpoint"
           description={
-            origins.length
-              ? "HTTPS endpoint on an origin declared by this build; no URL credentials, query or fragment."
-              : "This local-only build declares no network origins. A distributor must declare its backend origin in manifest.json and rebuild before export can be enabled."
+            canExport
+              ? "HTTPS endpoint declared for both network access and NIP-98 signing by this build; no URL credentials, query or fragment."
+              : "This local-only build has no origin declared for both network access and NIP-98 signing. A distributor must declare its backend in both manifest lists and rebuild before export can be enabled."
           }
         >
           <ui.Input
@@ -203,9 +212,9 @@ export function apply(ctx: Context) {
             }
           />
           <ui.Switch
-            label="Export redacted batches to the configured backend"
+            label="Export redacted batches to the configured backend. Batches are signed with your Buzz identity, so the backend learns who sent them and can link them."
             checked={state.config.exportEnabled}
-            disabled={!backend || !origins.length}
+            disabled={!backend || !canExport}
             onCheckedChange={(exportEnabled) =>
               collector.configure({ ...state.config, exportEnabled })
             }
@@ -214,7 +223,7 @@ export function apply(ctx: Context) {
         {state.error && (
           <p role="alert">
             {state.error === "settings"
-              ? "Settings were not applied; collection was stopped and pending data cleared. Correct and Apply the community/backend text fields first, then enable collection. Use exact HTTPS community origins and, for export, a declared backend origin."
+              ? "Settings were not applied; collection was stopped and pending data cleared. Correct and Apply the community/backend text fields first, then enable collection. Use exact HTTPS community origins and, for export, a backend origin declared for both network access and signing."
               : "An export batch was dropped. It will not be retried."}
           </p>
         )}

@@ -59,17 +59,27 @@ var DEFAULTS = Object.freeze({
 	exportEnabled: false,
 	endpoint: ""
 });
-function endpoint(value, origins) {
+function exportOrigins(networkOrigins, nip98Origins = []) {
+	return Object.freeze(networkOrigins.filter((origin, index) => {
+		try {
+			const url = new URL(origin);
+			return networkOrigins.indexOf(origin) === index && nip98Origins.includes(origin) && url.protocol === "https:" && !url.username && !url.password && !origin.includes("*") && url.origin === origin;
+		} catch {
+			return false;
+		}
+	}));
+}
+function endpoint(value, origins, nip98Origins = []) {
 	if (!value || value.length > 2048) return;
 	try {
 		const url = new URL(value);
-		if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || !origins.includes(url.origin)) return;
+		if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash || !exportOrigins(origins, nip98Origins).includes(url.origin)) return;
 		return url.href;
 	} catch {
 		return;
 	}
 }
-function settings(input, declaredOrigins) {
+function settings(input, declaredOrigins, declaredNip98Origins = []) {
 	if (input.level !== 1 && input.level !== 2) return;
 	if (!Array.isArray(input.communities) || input.communities.length > 16) return;
 	const allowed = [];
@@ -80,7 +90,7 @@ function settings(input, declaredOrigins) {
 	}
 	if (input.enabled && !allowed.length) return;
 	if (typeof input.endpoint !== "string") return;
-	const target = input.endpoint ? endpoint(input.endpoint, declaredOrigins) : "";
+	const target = input.endpoint ? endpoint(input.endpoint, declaredOrigins, declaredNip98Origins) : "";
 	if (input.endpoint && !target) return;
 	if (input.exportEnabled && !target) return;
 	return Object.freeze({
@@ -889,7 +899,7 @@ function createCollector(options) {
 			if (disposed) return false;
 			let next;
 			try {
-				next = settings(input, options.declaredOrigins);
+				next = settings(input, options.declaredOrigins, options.declaredNip98Origins);
 			} catch {}
 			if (!next) {
 				stop();
@@ -929,14 +939,15 @@ function createCollector(options) {
 // src/backend.ts
 /** Distributor supplies the manifest origins. Never use global fetch or a relay
 * endpoint, and never fall back to an older uncancellable host request API. */
-function hostBackend(host, declaredOrigins) {
-	if (!host) return;
+function hostBackend(host, declaredOrigins, declaredNip98Origins = []) {
+	if (!host || !exportOrigins(declaredOrigins, declaredNip98Origins).length) return;
 	return { async send(target, records, context) {
-		const url = endpoint(target, declaredOrigins);
+		const url = endpoint(target, declaredOrigins, declaredNip98Origins);
 		if (!url || context.signal.aborted || !context.isEligible()) throw new Error("Export unavailable");
 		const response = await host.requestOnce({
 			url,
 			method: "POST",
+			auth: "nip98",
 			timeoutMs: 1e4,
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -989,13 +1000,17 @@ function apply(ctx) {
 	const React = ctx.react;
 	const telemetry = telemetryCapability(capability(ctx, "telemetry"));
 	const ui = uiCapability(capability(ctx, "ui"));
-	const origins = manifest_default.host.networkOrigins;
-	const backend = hostBackend(protectedHostCapability(capability(ctx, "host")), origins);
+	const grants = manifest_default.host;
+	const origins = grants.networkOrigins ?? [];
+	const nip98Origins = grants.nip98Origins ?? [];
+	const canExport = exportOrigins(origins, nip98Origins).length > 0;
+	const backend = hostBackend(protectedHostCapability(capability(ctx, "host")), origins, nip98Origins);
 	const collector = createCollector({
 		telemetry,
 		communityReader: communityReaderCapability(capability(ctx, "relay")),
 		own: (setup) => ctx.effect(setup),
 		declaredOrigins: origins,
+		declaredNip98Origins: nip98Origins,
 		backend
 	});
 	ctx.effect(() => () => collector.dispose());
@@ -1032,9 +1047,9 @@ function apply(ctx) {
 				level: 2
 			}),
 			variant: level === 2 ? "prominent" : "subtle"
-		}, "Level 2 — Linked")), /* @__PURE__ */ React.createElement("p", null, "Counts contains aggregate request counts and search-session totals, not query IDs, timings or query order. Linked adds request timings, ephemeral search joins, shapes and activation metadata, including opened message event IDs and positions that a backend may link to accessible content. Raw query text, result labels, filter values and message content never enter the record buffer, preview or export."), /* @__PURE__ */ React.createElement("p", null, "Search observes only a ready allowlisted selection. While observed, the host may attach its ephemeral search join IDs in that community, including Counts; Counts omits those IDs from plugin records."), /* @__PURE__ */ React.createElement(ui.Field, {
+		}, "Level 2 — Linked")), /* @__PURE__ */ React.createElement("p", null, "Counts contains aggregate request counts and search-session totals, not query IDs, timings or query order. Exported batches are still signed with your Buzz identity, so the backend learns who sent them and can link them, including Counts batches. Linked adds request timings, ephemeral search joins, shapes and activation metadata, including opened message event IDs and positions that a backend may link to accessible content. Raw query text, result labels, filter values and message content never enter the record buffer, preview or export."), /* @__PURE__ */ React.createElement("p", null, "Search observes only a ready allowlisted selection. While observed, the host may attach its ephemeral search join IDs in that community, including Counts; Counts omits those IDs from plugin records."), /* @__PURE__ */ React.createElement(ui.Field, {
 			label: "Metrics backend endpoint",
-			description: origins.length ? "HTTPS endpoint on an origin declared by this build; no URL credentials, query or fragment." : "This local-only build declares no network origins. A distributor must declare its backend origin in manifest.json and rebuild before export can be enabled."
+			description: canExport ? "HTTPS endpoint declared for both network access and NIP-98 signing by this build; no URL credentials, query or fragment." : "This local-only build has no origin declared for both network access and NIP-98 signing. A distributor must declare its backend in both manifest lists and rebuild before export can be enabled."
 		}, /* @__PURE__ */ React.createElement(ui.Input, {
 			value: target,
 			onValueChange: setTarget,
@@ -1066,14 +1081,14 @@ function apply(ctx) {
 				tracing
 			})
 		}), /* @__PURE__ */ React.createElement(ui.Switch, {
-			label: "Export redacted batches to the configured backend",
+			label: "Export redacted batches to the configured backend. Batches are signed with your Buzz identity, so the backend learns who sent them and can link them.",
 			checked: state.config.exportEnabled,
-			disabled: !backend || !origins.length,
+			disabled: !backend || !canExport,
 			onCheckedChange: (exportEnabled) => collector.configure({
 				...state.config,
 				exportEnabled
 			})
-		})), state.error && /* @__PURE__ */ React.createElement("p", { role: "alert" }, state.error === "settings" ? "Settings were not applied; collection was stopped and pending data cleared. Correct and Apply the community/backend text fields first, then enable collection. Use exact HTTPS community origins and, for export, a declared backend origin." : "An export batch was dropped. It will not be retried."), /* @__PURE__ */ React.createElement("p", { role: "status" }, "Collection ", state.active ? "ON" : "OFF", " · topics:", " ", state.topics.join(", ") || "none", " · ", state.records.length, "/200 waiting · ", state.exported, " exported · ", state.dropped, " dropped"), /* @__PURE__ */ React.createElement("p", null, "Draft host coverage: unscoped UI timings are dropped because their community is unknown. Current search events prove dispatch only when relay-ranked rows arrive, so unproven empty/failed searches are not counted eligible. Server-side trace/search joins are a relay follow-up. This draft reports app version as unknown."), /* @__PURE__ */ React.createElement("div", { style: {
+		})), state.error && /* @__PURE__ */ React.createElement("p", { role: "alert" }, state.error === "settings" ? "Settings were not applied; collection was stopped and pending data cleared. Correct and Apply the community/backend text fields first, then enable collection. Use exact HTTPS community origins and, for export, a backend origin declared for both network access and signing." : "An export batch was dropped. It will not be retried."), /* @__PURE__ */ React.createElement("p", { role: "status" }, "Collection ", state.active ? "ON" : "OFF", " · topics:", " ", state.topics.join(", ") || "none", " · ", state.records.length, "/200 waiting · ", state.exported, " exported · ", state.dropped, " dropped"), /* @__PURE__ */ React.createElement("p", null, "Draft host coverage: unscoped UI timings are dropped because their community is unknown. Current search events prove dispatch only when relay-ranked rows arrive, so unproven empty/failed searches are not counted eligible. Server-side trace/search joins are a relay follow-up. This draft reports app version as unknown."), /* @__PURE__ */ React.createElement("div", { style: {
 			display: "flex",
 			gap: "var(--space-2)",
 			flexWrap: "wrap"
