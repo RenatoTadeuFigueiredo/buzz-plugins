@@ -4,3 +4,4 @@ https://github.com/block/buzz-app main examples/plugins/notes
 https://github.com/block/buzz-app main examples/plugins/shortcut-counter
 https://github.com/panosdigital/buzz-plugin-codex-with-mcp main
 https://github.com/block/buzz-vizz main
+https://github.com/RenatoTadeuFigueiredo/buzz-meet-bot v0.1.0 plugin
